@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://cloudflare-dns.com https://dns.google; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Network Toolkit · IPv4/IPv6 subnetting, DNS, email checks and ports</title>
+  <meta name="description" content="Browser-based network toolkit: IPv4 subnet calculator, VLSM planner, IPv6 helper, DNS over HTTPS lookup, ports reference, range to CIDR, MAC formatter, mail DNS check, email header analyser and password generator. Personal practice project by Rubén Tercero.">
+  <meta name="author" content="Rubén Tercero">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b63c5'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.4'%3E%3Ccircle cx='16' cy='9' r='3'/%3E%3Ccircle cx='8' cy='23' r='3'/%3E%3Ccircle cx='24' cy='23' r='3'/%3E%3Cpath d='M14.5 11.6l-5 8.8M17.5 11.6l5 8.8M11 23h10'/%3E%3C/g%3E%3C/svg%3E">
+  <script src="js/theme-init.js"></script>
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="brand" href="#/subnet" aria-label="Network Toolkit, home">
+      <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="7"/>
+        <g fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="16" cy="9" r="3"/><circle cx="8" cy="23" r="3"/><circle cx="24" cy="23" r="3"/><path d="M14.5 11.6l-5 8.8M17.5 11.6l5 8.8M11 23h10"/></g>
+      </svg>
+      <span class="brand-text">
+        <span class="brand-name">Network Toolkit</span>
+        <span class="brand-tagline">Subnetting, DNS and protocol reference</span>
+      </span>
+    </a>
+    <div class="header-actions">
+      <button class="icon-button lang-toggle" id="lang-toggle" type="button"></button>
+      <button class="icon-button theme-toggle" id="theme-toggle" type="button" aria-label="Switch theme"></button>
+    </div>
+  </header>
+
+  <aside class="demo-note" id="demo-note" aria-label="About this demo" hidden>
+    <p><strong>Demo project.</strong> Fourteen networking tools that run in your browser: pick an example chip or type your own values. Examples and sample data are fictional; only the DNS tools look up real public records. No account needed.</p>
+    <button class="link-button" id="demo-note-close" type="button">Dismiss</button>
+  </aside>
+
+  <div class="layout">
+    <div class="sidebar-wrap" id="sidebar-wrap">
+    <nav class="sidebar" id="sidebar" aria-label="Tools">
+      <p class="nav-group" id="nav-ipv4">IPv4</p>
+      <ul aria-labelledby="nav-ipv4">
+        <li><a href="#/subnet" data-tool="subnet">Subnet calculator</a></li>
+        <li><a href="#/planner" data-tool="planner">Subnet &amp; VLSM planner</a></li>
+        <li><a href="#/ranges" data-tool="ranges">Range ↔ CIDR</a></li>
+        <li><a href="#/compare" data-tool="compare">Same subnet?</a></li>
+        <li><a href="#/convert" data-tool="convert">Address converter</a></li>
+        <li><a href="#/mask" data-tool="mask">Mask converter</a></li>
+      </ul>
+      <p class="nav-group" id="nav-ipv6">IPv6</p>
+      <ul aria-labelledby="nav-ipv6">
+        <li><a href="#/ipv6" data-tool="ipv6">IPv6 helper</a></li>
+        <li><a href="#/subnets6" data-tool="subnets6">IPv6 subnets</a></li>
+      </ul>
+      <p class="nav-group" id="nav-services">Services</p>
+      <ul aria-labelledby="nav-services">
+        <li><a href="#/dns" data-tool="dns">DNS lookup</a></li>
+        <li><a href="#/ports" data-tool="ports">Ports &amp; protocols</a></li>
+      </ul>
+      <p class="nav-group" id="nav-mail">Email</p>
+      <ul aria-labelledby="nav-mail">
+        <li><a href="#/mail" data-tool="mail">Mail DNS check</a></li>
+        <li><a href="#/headers" data-tool="headers">Email headers</a></li>
+      </ul>
+      <p class="nav-group" id="nav-l2">Layer 2</p>
+      <ul aria-labelledby="nav-l2">
+        <li><a href="#/mac" data-tool="mac">MAC address</a></li>
+      </ul>
+      <p class="nav-group" id="nav-security">Security</p>
+      <ul aria-labelledby="nav-security">
+        <li><a href="#/password" data-tool="password">Password generator</a></li>
+      </ul>
+    </nav>
+    </div>
+
+    <main id="main" class="content" tabindex="-1">
+
+      <!-- 1. IPv4 subnet calculator -->
+      <section class="tool" id="tool-subnet" data-tool="subnet" aria-labelledby="subnet-title" hidden>
+        <header class="tool-header">
+          <h1 id="subnet-title" tabindex="-1">IPv4 subnet calculator</h1>
+          <p class="tool-intro">Network, broadcast, host range and masks for any address, with the binary view that explains where they come from.</p>
+        </header>
+        <form id="subnet-form" class="panel form-grid" novalidate>
+          <div class="field grow">
+            <label for="subnet-address">IP address</label>
+            <input id="subnet-address" name="address" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
+                   placeholder="192.168.1.10/24" aria-describedby="subnet-address-hint subnet-address-error">
+            <p class="hint" id="subnet-address-hint">Also accepts <code>10.0.0.5/255.255.255.0</code> or <code>10.0.0.5 255.255.255.0</code>.</p>
+            <p class="field-error" id="subnet-address-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="subnet-prefix">Mask / prefix</label>
+            <select id="subnet-prefix" name="prefix"></select>
+          </div>
+          <div class="field actions">
+            <button class="button primary" type="submit">Calculate</button>
+          </div>
+          <div class="examples" id="subnet-examples"></div>
+        </form>
+        <p class="summary" id="subnet-summary" aria-live="polite"></p>
+        <div class="results" id="subnet-results"></div>
+      </section>
+
+      <!-- 2. Subnet splitter and VLSM planner -->
+      <section class="tool" id="tool-planner" data-tool="planner" aria-labelledby="planner-title" hidden>
+        <header class="tool-header">
+          <h1 id="planner-title" tabindex="-1">Subnet &amp; VLSM planner</h1>
+          <p class="tool-intro">Split a network into equal subnets, or plan subnets of different sizes from the hosts each one needs (largest first). Export the plan as CSV.</p>
+        </header>
+        <form id="planner-form" class="panel" novalidate>
+          <div class="form-grid">
+            <div class="field grow">
+              <label for="planner-network">Network to divide</label>
+              <input id="planner-network" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
+                     placeholder="192.168.1.0/24" aria-describedby="planner-network-error">
+              <p class="field-error" id="planner-network-error" hidden></p>
+            </div>
+            <fieldset class="field segmented">
+              <legend>Mode</legend>
+              <div class="segmented-options">
+                <input type="radio" id="planner-mode-vlsm" name="planner-mode" value="vlsm" checked>
+                <label for="planner-mode-vlsm">VLSM by hosts</label>
+                <input type="radio" id="planner-mode-equal" name="planner-mode" value="equal">
+                <label for="planner-mode-equal">Equal split</label>
+              </div>
+            </fieldset>
+          </div>
+
+          <div class="form-grid" id="planner-equal-fields" hidden>
+            <div class="field">
+              <label for="planner-split-by">Split by</label>
+              <select id="planner-split-by">
+                <option value="count">Number of subnets</option>
+                <option value="prefix">New prefix length</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="planner-count" id="planner-count-label">Number of subnets</label>
+              <input id="planner-count" type="text" inputmode="numeric" autocomplete="off" value="4" aria-describedby="planner-count-error">
+              <p class="field-error" id="planner-count-error" hidden></p>
+            </div>
+          </div>
+
+          <div class="field" id="planner-vlsm-fields">
+            <label for="planner-req">Subnets needed, one per line: <span class="mono">name, hosts</span></label>
+            <textarea id="planner-req" rows="6" spellcheck="false" aria-describedby="planner-req-hint planner-req-error"></textarea>
+            <p class="hint" id="planner-req-hint">Each subnet gets the smallest block that fits hosts + 2 (network and broadcast). Lines starting with # are ignored.</p>
+            <p class="field-error" id="planner-req-error" hidden></p>
+          </div>
+          <div class="form-footer">
+            <div class="examples" id="planner-examples"></div>
+            <button class="button primary" type="submit">Plan subnets</button>
+          </div>
+        </form>
+        <p class="summary" id="planner-summary" aria-live="polite"></p>
+        <div class="results" id="planner-results"></div>
+      </section>
+
+      <!-- 3. Range <-> CIDR -->
+      <section class="tool" id="tool-ranges" data-tool="ranges" aria-labelledby="ranges-title" hidden>
+        <header class="tool-header">
+          <h1 id="ranges-title" tabindex="-1">Range ↔ CIDR &amp; aggregation</h1>
+          <p class="tool-intro">Turn an address range into the fewest CIDR blocks, or merge a list of networks into a summarised list, as a router or firewall rule would.</p>
+        </header>
+        <form id="ranges-form" class="panel" novalidate>
+          <div class="field">
+            <label for="ranges-input">Ranges, CIDR blocks or addresses, one per line</label>
+            <textarea id="ranges-input" rows="5" spellcheck="false" placeholder="192.168.1.10 - 192.168.1.20" aria-describedby="ranges-input-error"></textarea>
+            <p class="field-error" id="ranges-input-error" hidden></p>
+          </div>
+          <div class="form-footer">
+            <div class="examples" id="ranges-examples"></div>
+            <button class="button primary" type="submit">Convert</button>
+          </div>
+        </form>
+        <p class="summary" id="ranges-summary" aria-live="polite"></p>
+        <div class="results" id="ranges-results"></div>
+      </section>
+
+      <!-- 4. Same subnet check -->
+      <section class="tool" id="tool-compare" data-tool="compare" aria-labelledby="compare-title" hidden>
+        <header class="tool-header">
+          <h1 id="compare-title" tabindex="-1">Are two hosts in the same subnet?</h1>
+          <p class="tool-intro">Each host uses its own mask to decide whether the other one is local (direct ARP) or must be reached through the default gateway.</p>
+        </header>
+        <form id="compare-form" class="panel form-grid" novalidate>
+          <div class="field grow">
+            <label for="compare-a">Host A</label>
+            <input id="compare-a" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="192.168.1.10/24" aria-describedby="compare-a-error">
+            <p class="field-error" id="compare-a-error" hidden></p>
+          </div>
+          <div class="field grow">
+            <label for="compare-b">Host B</label>
+            <input id="compare-b" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="192.168.1.200 (uses A's mask if none)" aria-describedby="compare-b-error">
+            <p class="field-error" id="compare-b-error" hidden></p>
+          </div>
+          <div class="field actions">
+            <button class="button primary" type="submit">Compare</button>
+          </div>
+          <div class="examples" id="compare-examples"></div>
+        </form>
+        <p class="summary" id="compare-summary" aria-live="polite"></p>
+        <div class="results" id="compare-results"></div>
+      </section>
+
+      <!-- 5. Address converter -->
+      <section class="tool" id="tool-convert" data-tool="convert" aria-labelledby="convert-title" hidden>
+        <header class="tool-header">
+          <h1 id="convert-title" tabindex="-1">IPv4 address converter</h1>
+          <p class="tool-intro">The same 32 bits written as dotted decimal, integer, hexadecimal and binary. Type any of them.</p>
+        </header>
+        <form id="convert-form" class="panel form-grid" novalidate>
+          <div class="field grow">
+            <label for="convert-input">Address in any notation</label>
+            <input id="convert-input" type="text" autocomplete="off" spellcheck="false" placeholder="192.168.1.10, 3232235786, 0xC0A8010A…" aria-describedby="convert-input-error">
+            <p class="field-error" id="convert-input-error" hidden></p>
+          </div>
+          <div class="field actions">
+            <button class="button primary" type="submit">Convert</button>
+          </div>
+          <div class="examples" id="convert-examples"></div>
+        </form>
+        <p class="summary" id="convert-summary" aria-live="polite"></p>
+        <div class="results" id="convert-results"></div>
+      </section>
+
+      <!-- 6. IPv6 helper -->
+      <section class="tool" id="tool-ipv6" data-tool="ipv6" aria-labelledby="ipv6-title" hidden>
+        <header class="tool-header">
+          <h1 id="ipv6-title" tabindex="-1">IPv6 helper</h1>
+          <p class="tool-intro">Validate an IPv6 address, write it in full or in the canonical short form (RFC 5952), and see its type and prefix network.</p>
+        </header>
+        <form id="ipv6-form" class="panel form-grid" novalidate>
+          <div class="field grow">
+            <label for="ipv6-address">IPv6 address</label>
+            <input id="ipv6-address" type="text" autocomplete="off" spellcheck="false" placeholder="2001:db8::1/64" aria-describedby="ipv6-address-error">
+            <p class="field-error" id="ipv6-address-error" hidden></p>
+          </div>
+          <div class="field narrow">
+            <label for="ipv6-prefix">Prefix</label>
+            <input id="ipv6-prefix" type="number" min="0" max="128" value="64" aria-describedby="ipv6-prefix-hint ipv6-prefix-error">
+            <p class="hint" id="ipv6-prefix-hint">Used when the address has no /prefix.</p>
+            <p class="field-error" id="ipv6-prefix-error" hidden></p>
+          </div>
+          <div class="field actions">
+            <button class="button primary" type="submit">Analyse</button>
+          </div>
+          <div class="examples" id="ipv6-examples"></div>
+        </form>
+        <p class="summary" id="ipv6-summary" aria-live="polite"></p>
+        <div class="results" id="ipv6-results"></div>
+      </section>
+
+      <!-- 7. DNS lookup -->
+      <section class="tool" id="tool-dns" data-tool="dns" aria-labelledby="dns-title" hidden>
+        <header class="tool-header">
+          <h1 id="dns-title" tabindex="-1">DNS lookup</h1>
+          <p class="tool-intro">Query DNS records over HTTPS (DoH). Type an IP address to do a reverse (PTR) lookup.</p>
+        </header>
+        <form id="dns-form" class="panel form-grid" novalidate>
+          <div class="field grow">
+            <label for="dns-name">Domain or IP address</label>
+            <input id="dns-name" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="example.com" aria-describedby="dns-name-error">
+            <p class="field-error" id="dns-name-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="dns-type">Record type</label>
+            <select id="dns-type"></select>
+          </div>
+          <div class="field">
+            <label for="dns-provider">Resolver</label>
+            <select id="dns-provider">
+              <option value="auto">Cloudflare, Google as fallback</option>
+              <option value="cloudflare">Cloudflare only</option>
+              <option value="google">Google only</option>
+            </select>
+          </div>
+          <div class="field actions">
+            <button class="button primary" type="submit" id="dns-submit">Look up</button>
+          </div>
+          <p class="privacy-note" id="dns-privacy">
+            <span aria-hidden="true">ⓘ</span> The name you look up is sent over HTTPS to the public resolver selected (Cloudflare or Google). Nothing else leaves your browser.
+          </p>
+          <div class="examples" id="dns-examples"></div>
+        </form>
+        <p class="summary" id="dns-summary" aria-live="polite"></p>
+        <div class="results" id="dns-results" aria-busy="false"></div>
+      </section>
+
+      <!-- 8. Ports reference -->
+      <section class="tool" id="tool-ports" data-tool="ports" aria-labelledby="ports-title" hidden>
+        <header class="tool-header">
+          <h1 id="ports-title" tabindex="-1">Ports &amp; protocols</h1>
+          <p class="tool-intro">Well-known ports an IT technician meets every day, with what they are for and what to watch out for.</p>
+        </header>
+        <form id="ports-form" class="panel form-grid" novalidate role="search">
+          <div class="field grow">
+            <label for="ports-search">Search</label>
+            <input id="ports-search" type="search" autocomplete="off" spellcheck="false" placeholder="Port (443), range (20-25) or text (remote desktop)">
+          </div>
+          <div class="field">
+            <label for="ports-protocol">Protocol</label>
+            <select id="ports-protocol">
+              <option value="all">TCP and UDP</option>
+              <option value="TCP">TCP</option>
+              <option value="UDP">UDP</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ports-category">Category</label>
+            <select id="ports-category"><option value="all">All categories</option></select>
+          </div>
+          <div class="field checkbox-field">
+            <input id="ports-security" type="checkbox">
+            <label for="ports-security">Only entries with a security note</label>
+          </div>
+        </form>
+        <p class="summary" id="ports-summary" aria-live="polite"></p>
+        <div class="results" id="ports-results"></div>
+      </section>
+
+      <!-- 9. MAC address -->
+      <section class="tool" id="tool-mac" data-tool="mac" aria-labelledby="mac-title" hidden>
+        <header class="tool-header">
+          <h1 id="mac-title" tabindex="-1">MAC address formatter</h1>
+          <p class="tool-intro">Validate a MAC address, convert it between vendor notations and read its flag bits and IPv6 EUI-64 interface ID.</p>
+        </header>
+        <form id="mac-form" class="panel form-grid" novalidate>
+          <div class="field grow">
+            <label for="mac-input">MAC address</label>
+            <input id="mac-input" type="text" autocomplete="off" spellcheck="false" placeholder="00:1A:2B:3C:4D:5E" aria-describedby="mac-input-error">
+            <p class="field-error" id="mac-input-error" hidden></p>
+          </div>
+          <div class="field actions">
+            <button class="button primary" type="submit">Format</button>
+          </div>
+          <div class="examples" id="mac-examples"></div>
+        </form>
+        <p class="summary" id="mac-summary" aria-live="polite"></p>
+        <div class="results" id="mac-results"></div>
+      </section>
+
+      <section class="tool" id="tool-mask" data-tool="mask" aria-labelledby="mask-title" hidden>
+        <header class="tool-header">
+          <h1 id="mask-title" tabindex="-1">Mask converter and CIDR table</h1>
+          <p class="tool-intro">Convert between prefix length, subnet mask and wildcard mask, or find the smallest subnet for a number of hosts. The full /0 to /32 table is below.</p>
+        </header>
+        <form id="mask-form" class="panel form-grid" novalidate>
+          <div class="field grow">
+            <label for="mask-input">Prefix, mask, wildcard or number of hosts</label>
+            <input id="mask-input" type="text" autocomplete="off" spellcheck="false" placeholder="/26" aria-describedby="mask-input-error">
+            <p class="field-error" id="mask-input-error" hidden></p>
+          </div>
+          <div class="field actions">
+            <button class="button primary" type="submit">Convert</button>
+          </div>
+          <div class="examples" id="mask-examples"></div>
+        </form>
+        <p class="summary" id="mask-summary" aria-live="polite"></p>
+        <div class="results" id="mask-results"></div>
+        <div class="results" id="mask-table"></div>
+      </section>
+
+      <section class="tool" id="tool-subnets6" data-tool="subnets6" aria-labelledby="subnets6-title" hidden>
+        <header class="tool-header">
+          <h1 id="subnets6-title" tabindex="-1">IPv6 subnet planner</h1>
+          <p class="tool-intro">Divide an IPv6 network into equal subnets, for example a /48 into /64 networks, and jump to any subnet by its number.</p>
+        </header>
+        <form id="subnets6-form" class="panel form-grid" novalidate>
+          <div class="field grow">
+            <label for="subnets6-net">Network to divide</label>
+            <input id="subnets6-net" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="2001:db8:abcd::/48" aria-describedby="subnets6-net-error">
+            <p class="field-error" id="subnets6-net-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="subnets6-prefix">New prefix</label>
+            <input id="subnets6-prefix" type="text" inputmode="numeric" autocomplete="off" placeholder="64" aria-describedby="subnets6-prefix-error">
+            <p class="field-error" id="subnets6-prefix-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="subnets6-start">Start at subnet number</label>
+            <input id="subnets6-start" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="subnets6-start-error">
+            <p class="field-error" id="subnets6-start-error" hidden></p>
+          </div>
+          <div class="field actions">
+            <button class="button primary" type="submit">Divide</button>
+          </div>
+          <div class="examples" id="subnets6-examples"></div>
+        </form>
+        <p class="summary" id="subnets6-summary" aria-live="polite"></p>
+        <div class="results" id="subnets6-results"></div>
+      </section>
+
+      <section class="tool" id="tool-mail" data-tool="mail" aria-labelledby="mail-title" hidden>
+        <header class="tool-header">
+          <h1 id="mail-title" tabindex="-1">Mail DNS check</h1>
+          <p class="tool-intro">Check the DNS records that decide whether a domain's email is delivered: MX, SPF, DMARC and, if you know the selector, DKIM.</p>
+        </header>
+        <form id="mail-form" class="panel form-grid" novalidate>
+          <div class="field grow">
+            <label for="mail-domain">Domain or email address</label>
+            <input id="mail-domain" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="example.com" aria-describedby="mail-domain-error">
+            <p class="field-error" id="mail-domain-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="mail-selector">DKIM selector (optional)</label>
+            <input id="mail-selector" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="selector1" aria-describedby="mail-selector-error">
+            <p class="field-error" id="mail-selector-error" hidden></p>
+          </div>
+          <div class="field actions">
+            <button class="button primary" type="submit" id="mail-submit">Check</button>
+          </div>
+          <p class="privacy-note" id="mail-privacy">
+            <span aria-hidden="true">ⓘ</span> The domain you check is sent over HTTPS to a public DNS resolver (Cloudflare, or Google if it fails). Nothing else leaves your browser, and no email is sent.
+          </p>
+          <div class="examples" id="mail-examples"></div>
+        </form>
+        <p class="summary" id="mail-summary" aria-live="polite"></p>
+        <div class="results" id="mail-results" aria-busy="false"></div>
+      </section>
+
+      <section class="tool" id="tool-headers" data-tool="headers" aria-labelledby="headers-title" hidden>
+        <header class="tool-header">
+          <h1 id="headers-title" tabindex="-1">Email header analyser</h1>
+          <p class="tool-intro">Paste the headers of a message to see the servers it went through, how long each hop took and whether it passed SPF, DKIM and DMARC.</p>
+        </header>
+        <form id="headers-form" class="panel form-grid" novalidate>
+          <div class="field grow">
+            <label for="headers-input">Message headers</label>
+            <textarea id="headers-input" rows="9" spellcheck="false" autocapitalize="off" aria-describedby="headers-input-hint headers-input-error"></textarea>
+            <p class="hint" id="headers-input-hint">In Gmail: More, then Show original. In Outlook: File, then Properties, then Internet headers.</p>
+            <p class="field-error" id="headers-input-error" hidden></p>
+          </div>
+          <div class="field actions">
+            <button class="button primary" type="submit">Analyse</button>
+            <button class="button" type="button" id="headers-clear">Clear</button>
+          </div>
+          <p class="privacy-note">
+            <span aria-hidden="true">ⓘ</span> The headers are read in your browser only. They are not sent anywhere, and they are not saved in the address bar or in the Recent list.
+          </p>
+          <div class="examples" id="headers-examples"></div>
+        </form>
+        <p class="summary" id="headers-summary" aria-live="polite"></p>
+        <div class="results" id="headers-results"></div>
+      </section>
+
+      <section class="tool" id="tool-password" data-tool="password" aria-labelledby="password-title" hidden>
+        <header class="tool-header">
+          <h1 id="password-title" tabindex="-1">Password generator</h1>
+          <p class="tool-intro">Create random passwords with the browser's cryptographic generator, for new accounts or temporary resets.</p>
+        </header>
+        <form id="password-form" class="panel form-grid" novalidate>
+          <div class="field">
+            <label for="password-length">Length</label>
+            <input id="password-length" type="text" inputmode="numeric" autocomplete="off" placeholder="16" aria-describedby="password-length-error">
+            <p class="field-error" id="password-length-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="password-count">How many</label>
+            <select id="password-count">
+              <option value="1">1</option>
+              <option value="5" selected>5</option>
+              <option value="10">10</option>
+            </select>
+          </div>
+          <fieldset class="field grow option-set" id="password-sets">
+            <legend>Characters</legend>
+            <label class="option"><input id="password-lower" type="checkbox" checked> <span>Lower case (a-z)</span></label>
+            <label class="option"><input id="password-upper" type="checkbox" checked> <span>Upper case (A-Z)</span></label>
+            <label class="option"><input id="password-digits" type="checkbox" checked> <span>Digits (0-9)</span></label>
+            <label class="option"><input id="password-symbols" type="checkbox" checked> <span>Symbols (!@#…)</span></label>
+            <label class="option"><input id="password-ambiguous" type="checkbox"> <span>Avoid look-alikes (l, 1, I, O, 0)</span></label>
+            <p class="field-error" id="password-sets-error" hidden></p>
+          </fieldset>
+          <div class="field actions">
+            <button class="button primary" type="submit">Generate</button>
+          </div>
+          <p class="privacy-note">
+            <span aria-hidden="true">ⓘ</span> Passwords are created in your browser and never leave it: they are not sent, not stored, and not added to the address bar or the Recent list.
+          </p>
+        </form>
+        <p class="summary" id="password-summary" aria-live="polite"></p>
+        <div class="results" id="password-results"></div>
+      </section>
+    </main>
+
+    <aside class="recent" aria-labelledby="recent-title">
+      <div class="recent-header">
+        <h2 id="recent-title">Recent</h2>
+        <button class="link-button" id="recent-clear" type="button">Clear</button>
+      </div>
+      <ol class="recent-list" id="recent-list"></ol>
+      <p class="recent-empty" id="recent-empty">Calculations you run appear here, stored only in this browser.</p>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <p>Built by Rubén Tercero · <a href="https://github.com/RubenTA03/network-toolkit">Source code on GitHub</a></p>
+    <p class="footer-note">Personal practice project. All calculations run in your browser. Only the DNS lookup and the mail DNS check contact an external service (a public DNS resolver), and each one says so on its page.</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript">This tool needs JavaScript enabled.</p></noscript>
+</body>
+</html>
